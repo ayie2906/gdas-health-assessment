@@ -45,13 +45,28 @@
   select:focus{outline:2px solid var(--green);outline-offset:1px;background-color:#fff}
   input[type=date]{min-height:48px;-webkit-appearance:none;appearance:none}
   input[type=number]{-moz-appearance:textfield}
+  .combo{position:relative}
+  .combo-btn{width:100%;text-align:left;font:inherit;font-weight:400;font-size:16px;padding:12px 40px 12px 14px;border:1px solid var(--line);border-radius:10px;color:#111;
+    background:var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' stroke='%23475638' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 14px center}
+  .combo-btn.empty{color:#8a8a8a}
+  .combo.open .combo-btn{border-color:var(--green);background-color:#fff}
+  .combo-panel{border:1px solid var(--green);border-radius:10px;background:#fff;margin-top:6px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.08)}
+  .combo-search{-webkit-appearance:none;appearance:none;width:100%;font:inherit;font-size:16px;padding:12px 14px 12px 40px;border:0;border-bottom:1px solid var(--line);outline:none;
+    background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Ccircle cx='7' cy='7' r='5.5' stroke='%236b6b6b' stroke-width='1.6' fill='none'/%3E%3Cpath d='M11 11l4 4' stroke='%236b6b6b' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat 14px center}
+  .combo-list{list-style:none;margin:0;padding:4px 0;max-height:260px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .combo-list li{padding:11px 14px;cursor:pointer;font-size:15.5px}
+  .combo-list li:hover,.combo-list li.active{background:#f1f6ea}
+  .combo-list li.sel{font-weight:600;color:var(--green)}
+  .combo-empty{padding:12px 14px;color:var(--muted);font-size:14px}
+  .q.invalid .combo-btn{border-color:var(--error)}
   .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:0 0 18px}
   .pair .q{margin:0;min-width:0}
   .pair input{min-width:0;max-width:100%}
   input[type=date]::-webkit-date-and-time-value{text-align:left}
   @media (max-width:360px){ .pair{grid-template-columns:1fr} }
   .q.invalid select{border-color:var(--error)}
-  input:focus,textarea:focus{outline:2px solid var(--green);outline-offset:1px;background:#fff}
+  input:focus,textarea:focus{outline:2px solid var(--green);outline-offset:1px;background-color:#fff}
+  .combo-search:focus{outline:none}
   .pills{display:flex;flex-wrap:wrap;gap:8px}
   .pill{position:relative}
   .pill input{position:absolute;opacity:0;width:1px;height:1px}
@@ -185,7 +200,13 @@ function itemHTML(it){
     case "note": return '<p class="note">' + esc(it.label) + '</p>';
     case "text": {
       let type = it.input || "text", extra = "", errMsg = "Please fill this in.";
-      if(type === "country"){ type = "text"; extra = ' list="countryList" placeholder="Start typing to search"'; errMsg = "Please choose a country from the list."; }
+      if(type === "country"){
+        return '<div class="q combo" data-id="' + it.id + '"><div class="lbl" id="' + it.id + '_lbl">' + esc(it.label) + star + '</div>' +
+          '<button type="button" class="combo-btn' + (a.v ? "" : " empty") + '" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="' + it.id + '_lbl">' + esc(a.v || "Select a country") + '</button>' +
+          '<div class="combo-panel hidden"><input type="search" class="combo-search" placeholder="Search country" autocomplete="off" aria-label="Search country">' +
+          '<ul class="combo-list" role="listbox"></ul><div class="combo-empty hidden">No country found</div></div>' +
+          '<div class="err">Please choose a country from the list.</div></div>';
+      }
       if(type === "number"){ extra = ' inputmode="decimal" step="any"' + (it.min ? ' min="' + it.min + '"' : "") + (it.max ? ' max="' + it.max + '"' : ""); errMsg = "Please enter a number."; }
       if(type === "tel") extra = ' inputmode="tel"';
       if(type === "date"){
@@ -268,7 +289,8 @@ function render(){
 }
 
 function bind(){
-  document.querySelectorAll('#step input, #step textarea, #step select').forEach(el => {
+  bindCombos();
+  document.querySelectorAll('#step input:not(.combo-search), #step textarea, #step select').forEach(el => {
     const ev = (el.type === "radio" || el.type === "checkbox" || el.tagName === "SELECT") ? "change" : "input";
     el.addEventListener(ev, () => {
       if(el.name === "retreat"){ state.retreat = el.value; const gb = $("#groupsBox"); if(gb) gb.classList.toggle("hidden", el.value !== "Custom"); }
@@ -297,6 +319,53 @@ function bind(){
 }
 
 function flat(items){ return items.reduce((o, it) => o.concat(it.t === "pair" ? it.items : [it]), []); }
+
+/* ---------- searchable country dropdown ---------- */
+function bindCombos(){
+  document.querySelectorAll("#step .combo").forEach(box => {
+    const id = box.dataset.id, btn = box.querySelector(".combo-btn"), panel = box.querySelector(".combo-panel"),
+          search = box.querySelector(".combo-search"), list = box.querySelector(".combo-list"), empty = box.querySelector(".combo-empty");
+    let shown = [], active = 0;
+    const fill = () => {
+      const q = search.value.trim().toLowerCase(), cur = ans(id).v;
+      const starts = DATA.countries.filter(c => c.toLowerCase().startsWith(q));
+      const has = q ? DATA.countries.filter(c => !c.toLowerCase().startsWith(q) && c.toLowerCase().indexOf(q) >= 0) : [];
+      shown = starts.concat(has); active = 0;
+      list.innerHTML = shown.map((c, i) => '<li role="option" data-i="' + i + '" class="' + (c === cur ? "sel " : "") + (i === 0 && q ? "active" : "") + '">' + esc(c) + '</li>').join("");
+      empty.classList.toggle("hidden", shown.length > 0);
+    };
+    const open = () => {
+      document.querySelectorAll("#step .combo.open").forEach(o => { if(o !== box) o._close(); });
+      box.classList.add("open"); panel.classList.remove("hidden"); btn.setAttribute("aria-expanded", "true");
+      search.value = ""; fill(); search.focus({preventScroll: true});
+      const sel = list.querySelector(".sel"); if(sel) list.scrollTop = sel.offsetTop - 60;
+      const nav = $("#navbar").getBoundingClientRect().top, r = panel.getBoundingClientRect();
+      if(r.bottom > nav - 8) window.scrollBy({top: r.bottom - nav + 16, behavior: "smooth"});
+    };
+    const close = () => { box.classList.remove("open"); panel.classList.add("hidden"); btn.setAttribute("aria-expanded", "false"); };
+    const pick = c => {
+      state.answers[id] = {v: c}; btn.textContent = c; btn.classList.remove("empty");
+      box.classList.remove("invalid"); close(); save(); btn.focus();
+    };
+    box._close = close;
+    btn.addEventListener("click", () => box.classList.contains("open") ? close() : open());
+    search.addEventListener("input", fill);
+    search.addEventListener("keydown", e => {
+      const items = list.querySelectorAll("li");
+      if(e.key === "ArrowDown" || e.key === "ArrowUp"){
+        e.preventDefault(); if(!items.length) return;
+        items[active] && items[active].classList.remove("active");
+        active = (active + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length;
+        items[active].classList.add("active"); items[active].scrollIntoView({block: "nearest"});
+      } else if(e.key === "Enter"){ e.preventDefault(); if(shown[active]) pick(shown[active]); }
+      else if(e.key === "Escape"){ close(); btn.focus(); }
+    });
+    list.addEventListener("click", e => { const li = e.target.closest("li"); if(li) pick(shown[+li.dataset.i]); });
+  });
+}
+document.addEventListener("click", e => {
+  document.querySelectorAll("#step .combo.open").forEach(box => { if(!box.contains(e.target)) box._close(); });
+});
 
 /* ---------- validation ---------- */
 function validate(){
@@ -404,8 +473,6 @@ $("#next").addEventListener("click", () => {
 });
 $("#back").addEventListener("click", () => { state.step = Math.max(0, state.step - 1); save(); render(); });
 
-(function(){ const dl = document.createElement("datalist"); dl.id = "countryList";
-  dl.innerHTML = DATA.countries.map(c => '<option value="' + esc(c) + '">').join(""); document.body.appendChild(dl); })();
 load();
 if(state.step >= steps().length) state.step = 0;
 render();
