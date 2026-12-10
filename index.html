@@ -50,11 +50,10 @@
   .details.show{display:block}
   .chk{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;margin-bottom:10px;cursor:pointer}
   .chk input{width:22px;height:22px;flex:0 0 22px;margin-top:2px;accent-color:var(--green)}
-  .retreats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .retreats .rcard:last-child{grid-column:1 / -1}
-  .rcard{position:relative}
+  .retreats{display:grid;grid-template-columns:1fr;gap:10px;align-items:stretch}
+  .rcard{position:relative;display:flex}
   .rcard input{position:absolute;opacity:0}
-  .rcard span{display:block;padding:16px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;min-height:84px}
+  .rcard span{display:flex;flex-direction:column;flex:1;padding:16px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;min-height:76px}
   .rcard b{display:block;color:var(--green);font-size:16px}
   .rcard small{color:var(--muted);font-size:12.5px;line-height:1.35;display:block;margin-top:4px}
   .rcard input:checked + span{border-color:var(--green);background:#f3f6ee;box-shadow:inset 0 0 0 1px var(--green)}
@@ -74,7 +73,13 @@
   .summary li{margin-bottom:6px}
   footer.f{color:var(--muted);font-size:12.5px;text-align:center;margin:36px 0 0}
   .hidden{display:none !important}
-  @media (min-width:640px){ .retreats{grid-template-columns:repeat(3,1fr)} .retreats .rcard:last-child{grid-column:auto / span 2} h1{font-size:30px} }
+  @media (min-width:640px){ h1{font-size:30px} }
+  @media (min-width:960px){
+    .wrap, header.top .inner, .navbar .inner{max-width:900px}
+    .retreats{grid-template-columns:repeat(5,minmax(0,1fr))}
+    .rcard span{min-height:118px;padding:16px 14px}
+    .rcard b{white-space:nowrap}
+  }
   .groups .chk small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
 </style>
 </head>
@@ -113,11 +118,11 @@ const DATA = {"retreats": ["Mind Balance", "Body Balance", "Sleep Well", "Detox"
 
 const state = { step: 0, retreat: "", nights: "", groups: [], answers: {} };
 const RETREAT_INFO = {
-  "Mind Balance": "Calm the nervous system and build a daily mind practice",
+  "Mind Balance": "Calm the mind and nervous system",
   "Body Balance": "Strength, fitness and recovery",
-  "Sleep Well": "Reset your body clock and sleep routine",
-  "Detox": "Cleanse and lighten through food, heat and rest",
-  "Custom": "A program designed with you: choose the treatments it includes"
+  "Sleep Well": "Reset your sleep and body clock",
+  "Detox": "Cleanse and lighten the body",
+  "Custom": "Built around the treatments you choose"
 };
 const NOT_SURE = "notsure";
 
