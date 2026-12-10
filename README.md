@@ -9,3 +9,5 @@ Mobile-friendly health assessment form for GDAS Bali signature retreats (Mind Ba
 The form runs in **demo mode** until the Apps Script web app URL is added to `ENDPOINT` in `index.html`. In demo mode nothing is sent or stored.
 
 Preselect a retreat with `?retreat=mind-balance`, `body-balance`, `sleep-well`, `detox` or `custom`.
+
+Trial link: https://ayie2906.github.io/gdas-health-assessment/
